@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🕸️ Eulerian Explorer: Trails & Circuits</title>
+<style>
+body {
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #d9a7c7, #fffcdc);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+#menu, #game, #endScreen {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  text-align: center;
+  padding: 30px;
+  width: 650px;
+  max-width: 90%;
+  display: none;
+  flex-direction: column;
+  gap: 15px;
+  animation: fadeIn 0.5s ease;
+}
+#menu { display: flex; }
+
+h1 {
+  background: linear-gradient(90deg, #ff9966, #ff5e62);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 18px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  transition: transform 0.2s, background 0.3s;
+}
+button:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #764ba2, #667eea);
+}
+
+.choiceBtn {
+  background: linear-gradient(135deg, #43cea2, #185a9d);
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.3s;
+}
+.choiceBtn:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #185a9d, #43cea2);
+}
+
+#hintDisplay {
+  font-size: 16px;
+  color: #e65100;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
+#score {
+  font-weight: bold;
+  font-size: 18px;
+  color: #ff5e62;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.firework {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: explode 0.8s ease-out forwards;
+}
+@keyframes explode {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(10); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>🕸️ Eulerian Explorer: Trails & Circuits</h1>
+  <p>Learn how Eulerian trails and circuits connect to real-life networks such as postal routes, garbage collection, and sightseeing tours.</p>
+  <button id="startBtn">Start Game</button>
+</div>
+
+<div id="game">
+  <div id="score">Score: 0 / 10</div>
+  <div id="question">Loading question...</div>
+  <div id="choices"></div>
+  <button id="hintBtn">💡 Hint</button>
+  <div id="hintDisplay"></div>
+</div>
+
+<div id="endScreen">
+  <h2>🏁 Trail Complete!</h2>
+  <p id="finalScore"></p>
+  <button id="restartBtn">Restart</button>
+  <button id="homeBtn">Home</button>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const questions = [
+    {
+      q: "What is an Eulerian trail?",
+      choices: [
+        "A trail that visits every vertex once",
+        "A trail that uses every edge exactly once",
+        "A trail that visits every edge twice",
+        "A path that starts and ends at the same vertex"
+      ],
+      a: "A trail that uses every edge exactly once",
+      hint: "Think: Euler studied bridges that were crossed exactly once."
+    },
+    {
+      q: "What is an Eulerian circuit?",
+      choices: [
+        "A circuit that passes through every vertex exactly once",
+        "A circuit that uses every edge once and ends where it started",
+        "A trail that skips one vertex",
+        "A loop that passes each edge twice"
+      ],
+      a: "A circuit that uses every edge once and ends where it started",
+      hint: "It’s a special Eulerian trail that starts and ends at the same vertex."
+    },
+    {
+      q: "A network can have an Eulerian trail if:",
+      choices: [
+        "All vertices have even degrees",
+        "Exactly two vertices have odd degrees",
+        "All vertices have odd degrees",
+        "It has at least one loop"
+      ],
+      a: "Exactly two vertices have odd degrees",
+      hint: "Odd-degree vertices are the start and end points."
+    },
+    {
+      q: "A network can have an Eulerian circuit if:",
+      choices: [
+        "It has exactly two odd vertices",
+        "All vertices have even degree",
+        "It has at least three edges",
+        "It is disconnected"
+      ],
+      a: "All vertices have even degree",
+      hint: "Every vertex must have an even degree to loop back."
+    },
+    {
+      q: "Which of these real-life problems best models an Eulerian trail?",
+      choices: [
+        "Postperson delivering mail along every street once",
+        "Bus route that visits each stop once",
+        "Airline flight network connecting all airports",
+        "Shortest route between two cities"
+      ],
+      a: "Postperson delivering mail along every street once",
+      hint: "The focus is on edges (streets) rather than vertices (locations)."
+    },
+    {
+      q: "In a garbage collection route, every street must be covered once and the truck should return to the depot. What type of network is needed?",
+      choices: [
+        "Eulerian trail",
+        "Eulerian circuit",
+        "Hamiltonian circuit",
+        "Open path"
+      ],
+      a: "Eulerian circuit",
+      hint: "It must cover each edge once and end where it started."
+    },
+    {
+      q: "If a network has 4 vertices with degrees 2, 2, 4, 4, does it have an Eulerian circuit?",
+      choices: ["Yes", "No"],
+      a: "Yes",
+      hint: "All vertices have even degree — that’s the key condition."
+    },
+    {
+      q: "If a network has 6 vertices and 2 of them have odd degrees, what does it have?",
+      choices: [
+        "No Eulerian trail or circuit",
+        "An Eulerian circuit only",
+        "An Eulerian trail only",
+        "Both trail and circuit"
+      ],
+      a: "An Eulerian trail only",
+      hint: "Two odd vertices → Eulerian trail possible."
+    },
+    {
+      q: "The famous Seven Bridges of Königsberg problem led to which conclusion?",
+      choices: [
+        "All networks have Eulerian trails",
+        "It’s impossible to cross all seven bridges exactly once",
+        "Euler’s formula V - E + F = 2 applies to bridges",
+        "Every city has an Eulerian circuit"
+      ],
+      a: "It’s impossible to cross all seven bridges exactly once",
+      hint: "The city had four odd-degree vertices — too many for a trail."
+    },
+    {
+      q: "A sightseeing bus wants a route that travels each road exactly once and returns to the starting point. Which type of network is ideal?",
+      choices: [
+        "Eulerian trail",
+        "Eulerian circuit",
+        "Hamiltonian path",
+        "Open graph"
+      ],
+      a: "Eulerian circuit",
+      hint: "Returning to the same place = circuit."
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+
+  const menu = document.getElementById("menu");
+  const game = document.getElementById("game");
+  const endScreen = document.getElementById("endScreen");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const homeBtn = document.getElementById("homeBtn");
+  const qEl = document.getElementById("question");
+  const choiceDiv = document.getElementById("choices");
+  const hintEl = document.getElementById("hintDisplay");
+  const scoreEl = document.getElementById("score");
+  const hintBtn = document.getElementById("hintBtn");
+
+  startBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", restartGame);
+  homeBtn.addEventListener("click", goHome);
+  hintBtn.addEventListener("click", showHint);
+
+  function startGame() {
+    menu.style.display = "none";
+    endScreen.style.display = "none";
+    game.style.display = "flex";
+    current = 0;
+    score = 0;
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    if (current >= questions.length) return endGame();
+    const qObj = questions[current];
+    qEl.textContent = `${current + 1}. ${qObj.q}`;
+    hintEl.textContent = "";
+    scoreEl.textContent = `Score: ${score} / ${questions.length}`;
+    choiceDiv.innerHTML = "";
+    qObj.choices.forEach(choice => {
+      const btn = document.createElement("button");
+      btn.textContent = choice;
+      btn.className = "choiceBtn";
+      btn.onclick = () => checkAnswer(choice);
+      choiceDiv.appendChild(btn);
+    });
+  }
+
+  function checkAnswer(selected) {
+    if (selected === questions[current].a) {
+      score++;
+      triggerFireworks();
+      playSound();
+    } else {
+      alert("❌ Incorrect! Recall the degree rule for Eulerian networks.");
+    }
+    current++;
+    setTimeout(loadQuestion, 400);
+  }
+
+  function showHint() {
+    if (questions[current]) {
+      hintEl.textContent = "💡 " + questions[current].hint;
+    }
+  }
+
+  function playSound() {
+    const audio = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_7eae02b75d.mp3?filename=success-fanfare-trumpets-6185.mp3");
+    audio.play().catch(()=>{});
+  }
+
+  function triggerFireworks() {
+    for (let i = 0; i < 8; i++) {
+      const fw = document.createElement("div");
+      fw.classList.add("firework");
+      fw.style.left = Math.random() * 100 + "vw";
+      fw.style.top = Math.random() * 100 + "vh";
+      fw.style.background = `radial-gradient(circle, hsl(${Math.random() * 360},100%,70%), transparent)`;
+      document.body.appendChild(fw);
+      setTimeout(() => fw.remove(), 800);
+    }
+  }
+
+  function endGame() {
+    game.style.display = "none";
+    endScreen.style.display = "flex";
+    document.getElementById("finalScore").textContent = `🎉 You scored ${score} out of ${questions.length}!`;
+  }
+
+  function restartGame() {
+    endScreen.style.display = "none";
+    startGame();
+  }
+
+  function goHome() {
+    endScreen.style.display = "none";
+    menu.style.display = "flex";
+  }
+});
+</script>
+</body>
+</html>
